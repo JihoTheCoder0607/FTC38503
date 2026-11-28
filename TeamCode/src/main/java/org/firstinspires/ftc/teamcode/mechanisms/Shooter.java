@@ -38,44 +38,61 @@ public class Shooter {
     private final float[] hsv = new float[3];
     private DcMotor shooter;
 
-    private Servo backboard;
-    private final double NECTAR_BB_POSITION = 0.5;
-    private final double POLLEN_BB_POSITION = 0.3;
+    private DcMotor backboard;
+    private final double NECTAR_BB_POSITION = 0.8;
+    private final double POLLEN_BB_POSITION = 0.2;
 
     private final double STOP_POSITION = 0.2;
+
+    private double power;
+    private double backboardPos;
 
     public void init(HardwareMap hwMap, Telemetry telemetry) {
         this.telemetry = telemetry;
 
         // ---------- AprilTag ----------
-        aprilTagProcessor = new AprilTagProcessor.Builder()
-                .setDrawTagID(false)
-                .setDrawTagOutline(false)
-                .setDrawAxes(false)
-                .setDrawCubeProjection(false)
-                .setOutputUnits(DistanceUnit.CM, AngleUnit.DEGREES)
-                .build();
-
-        aprilTagProcessor.setDecimation(3);
-
-        VisionPortal.Builder builder = new VisionPortal.Builder();
-        builder.setCamera(hwMap.get(WebcamName.class, "webcam1"));
-        builder.setCameraResolution(new Size(640, 480));
-        builder.enableLiveView(false);
-        builder.addProcessor(aprilTagProcessor);
-        visionPortal = builder.build();
+//        aprilTagProcessor = new AprilTagProcessor.Builder()
+//                .setDrawTagID(false)
+//                .setDrawTagOutline(false)
+//                .setDrawAxes(false)
+//                .setDrawCubeProjection(false)
+//                .setOutputUnits(DistanceUnit.CM, AngleUnit.DEGREES)
+//                .build();
+//
+//        aprilTagProcessor.setDecimation(3);
+//
+//        VisionPortal.Builder builder = new VisionPortal.Builder();
+//        builder.setCamera(hwMap.get(WebcamName.class, "webcam1"));
+//        builder.setCameraResolution(new Size(640, 480));
+//        builder.enableLiveView(false);
+//        builder.addProcessor(aprilTagProcessor);
+//        visionPortal = builder.build();
 
         // ---------- Intake & Shooting + Backboard ----------
         shooter = hwMap.get(DcMotor.class, "shooter");
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        shooter.setDirection(DcMotor.Direction.REVERSE);
+//        shooter.setDirection(DcMotor.Direction.REVERSE);
 
         colorSensor = hwMap.get(NormalizedColorSensor.class, "shooter_color_sensor");
         colorSensor.setGain(8);
 
-        backboard = hwMap.get(Servo.class, "backboard");
-        backboard.setDirection(Servo.Direction.REVERSE);
+        backboard = hwMap.get(DcMotor.class, "backboard");
+        backboard.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        backboard.setTargetPosition(0);
+        backboard.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        backboard.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    public void setPower(double newPower) {
+        power = newPower;
+    }
+
+    public double getBackboard() {
+        return backboardPos;
+    }
+    public void setBackboard(double newBackboardPos) {
+        backboardPos = newBackboardPos;
     }
 
     public void updateTagProcessor() {
@@ -180,32 +197,43 @@ public class Shooter {
 
         return Math.min(1.0, Math.max(0, power));
     }
+
     public void shoot(IntakeLayers.DetectedColor enemyColor, IntakeLayers.DetectedColor color) {
-        List<AprilTagDetection> tags = this.getTagByColor(enemyColor);
-        if (color == IntakeLayers.DetectedColor.UNKNOWN) {
-            backboard.setPosition(NECTAR_BB_POSITION);
-            shooter.setPower(polyNectar(tags)); // values need testing
-        }
-        else if (color == IntakeLayers.DetectedColor.YELLOW) {
-            backboard.setPosition(POLLEN_BB_POSITION);
-            shooter.setPower(polyPollen(tags)); // values need testing
-        }
-        else {
-            backboard.setPosition(NECTAR_BB_POSITION);
-            shooter.setPower(polyNectar(tags)); // values need testing
-        }
+////        List<AprilTagDetection> tags = this.getTagByColor(enemyColor);
+//        if (color == IntakeLayers.DetectedColor.UNKNOWN) {
+//            backboard.setPosition(NECTAR_BB_POSITION);
+////            shooter.setPower(polyNectar(tags)); // values need testing
+//            shooter.setPower(0.8);
+//        }
+//        else if (color == IntakeLayers.DetectedColor.YELLOW) {
+//            backboard.setPosition(POLLEN_BB_POSITION);
+////            shooter.setPower(polyPollen(tags)); // values need testing
+//            shooter.setPower(0.6);
+//        }
+//        else {
+//            backboard.setPosition(NECTAR_BB_POSITION);
+////            shooter.setPower(polyNectar(tags)); // values need testing
+//            shooter.setPower(0.6);
+//        }
+
+        backboard.setTargetPosition((int) Math.round(backboardPos * 1221.6));
+        backboard.setPower(1.0);
+        shooter.setPower(1.0);
     }
 
     public void stop() {
-        backboard.setPosition(STOP_POSITION);
+        backboard.setTargetPosition(0);
+        backboard.setPower(1.0);
         shooter.setPower(0.0);
     }
 
-    public void shootWithManualPower(IntakeLayers.DetectedColor color, double power) {
+    public void shootWithManualPower(IntakeLayers.DetectedColor color) {
         if (color == IntakeLayers.DetectedColor.YELLOW) {
-            backboard.setPosition(POLLEN_BB_POSITION);
+            backboard.setTargetPosition((int) Math.round(POLLEN_BB_POSITION * 1221.6));
+            backboard.setPower(1.0);
         } else {
-            backboard.setPosition(NECTAR_BB_POSITION);
+            backboard.setTargetPosition((int) Math.round(NECTAR_BB_POSITION * 1221.6));
+            backboard.setPower(1.0);
         }
         shooter.setPower(Math.min(1.0, Math.max(0.0, power)));
     }

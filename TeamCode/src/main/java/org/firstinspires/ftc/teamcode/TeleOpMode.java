@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.mechanisms.FlowerExtraction;
-import org.firstinspires.ftc.teamcode.mechanisms.FlowerHood;
 import org.firstinspires.ftc.teamcode.mechanisms.IntakeLayers;
 import org.firstinspires.ftc.teamcode.mechanisms.IntakeLayers.DetectedColor;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
@@ -35,6 +34,9 @@ public class TeleOpMode extends OpMode {
     boolean shooting = false;
     boolean lastAState = false;
 
+    boolean lastDLState = false;
+    boolean lastDRState = false;
+
     @Override
     public void init() {
         drive.init(hardwareMap);
@@ -59,9 +61,6 @@ public class TeleOpMode extends OpMode {
         drive.drive(forward, strafe, rotate);
 
         // ---------- Intake ----------
-        DetectedColor outerColorL = intakeLayers.getDetectedColor(telemetry, 'L');
-        DetectedColor outerColorR = intakeLayers.getDetectedColor(telemetry, 'R');
-        boolean enemyDetected = outerColorL == enemyColor || outerColorR == enemyColor;
 
         if (gamepad1.left_bumper && !lastLBState) {
             manualGarden = !manualGarden;
@@ -74,7 +73,7 @@ public class TeleOpMode extends OpMode {
 
         if (forceStop) {
             intakeLayers.stop();
-        } else if (enemyDetected || manualGarden) {
+        } else if (manualGarden) {
             intakeLayers.garden();
         } else {
             intakeLayers.intake();
@@ -93,12 +92,26 @@ public class TeleOpMode extends OpMode {
 
 
         // ---------- Shooter ----------
+
         if (gamepad1.a && !lastAState) {
             shooting = !shooting;
         }
         lastAState = gamepad1.a;
         if (shooting) {
+            if (gamepad1.dpad_left && !lastDLState) {
+                shooter.setBackboard(Math.max(0, shooter.getBackboard()-0.05));
+            }
+            if (gamepad1.dpad_right && !lastDRState) {
+                shooter.setBackboard(Math.min(1.0, shooter.getBackboard() + 0.05));
+            }
+
             shooter.shoot(enemyColor, shooter.getDetectedColor(telemetry));
         }
+        else {
+            shooter.stop();
+        }
+        lastDLState = gamepad1.dpad_left;
+        lastDRState = gamepad1.dpad_right;
+        telemetry.addData("Backboard Position", shooter.getBackboard());
     }
 }

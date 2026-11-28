@@ -208,10 +208,6 @@ public class ShooterLogger extends OpMode {
         // ==================================================
         // 3. INTAKE
         // ==================================================
-        DetectedColor outerColorL = intakeLayers.getDetectedColor(telemetry, 'L');
-        DetectedColor outerColorR = intakeLayers.getDetectedColor(telemetry, 'R');
-        boolean enemyDetected = (outerColorL == enemyColor || outerColorR == enemyColor);
-
         if (gamepad1.left_bumper && !lastLBState) {
             manualGarden = !manualGarden;
         }
@@ -224,7 +220,7 @@ public class ShooterLogger extends OpMode {
 
         if (forceStop) {
             intakeLayers.stop();
-        } else if (enemyDetected || manualGarden) {
+        } else if (manualGarden) {
             intakeLayers.garden();
         } else {
             intakeLayers.intake();
@@ -274,6 +270,7 @@ public class ShooterLogger extends OpMode {
         if (gamepad1.dpad_left && !lastDpadLeft) {
             targetPower = clampPower(targetPower - COARSE_POWER_STEP);
         }
+        shooter.setPower(targetPower);
         lastDpadLeft = gamepad1.dpad_left;
 
         // ==================================================
@@ -297,7 +294,7 @@ public class ShooterLogger extends OpMode {
             // Keep flywheel spun up at targetPower; set backboard angle for detected piece
             // (or maintain latched piece's backboard angle while launch is in progress)
             DetectedColor activeColor = launchInProgress ? latchedColor : color;
-            shooter.shootWithManualPower(activeColor, targetPower);
+            shooter.shootWithManualPower(activeColor);
 
             if (isPollen || isNectar) {
                 if (!pieceNeedsClear && !launchInProgress && !awaitingResult) {
