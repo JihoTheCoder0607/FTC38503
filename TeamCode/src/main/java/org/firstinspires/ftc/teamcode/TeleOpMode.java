@@ -2,116 +2,136 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import org.firstinspires.ftc.teamcode.mechanisms.FlowerExtraction;
 import org.firstinspires.ftc.teamcode.mechanisms.IntakeLayers;
-import org.firstinspires.ftc.teamcode.mechanisms.IntakeLayers.DetectedColor;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanisms.Shooter;
 
-@TeleOp
+@TeleOp(name = "Main TeleOp")
 public class TeleOpMode extends OpMode {
-    // ---------- Drivetrain ----------
+
+    // ---------- Mechanisms ----------
     MecanumDrive drive = new MecanumDrive();
-    double forward, strafe, rotate;
-
-    // ---------- Intake ----------
     IntakeLayers intakeLayers = new IntakeLayers();
-    DetectedColor enemyColor = DetectedColor.RED;
-    boolean manualGarden = false;
-    boolean lastLBState = false;
-
-    boolean lastRightBumperState = false;
-    boolean forceStop = false;
-
-    // ---------- Flower Extraction ----------
-    FlowerExtraction flowerExtraction = new FlowerExtraction();
-    boolean extractorDown = false;
-    boolean lastXState = false;
-
-
-    // ---------- shooter ----------
     Shooter shooter = new Shooter();
-    boolean shooting = false;
-    boolean lastAState = false;
 
+    // ---------- State Variables ----------
+    boolean manualGarden = false;
+    boolean forceStop = false;
+    boolean shooting = false;
+    double power = 0.70;
+
+    // ---------- Edge Detection (Toggles) ----------
+    boolean lastLBState = false;
+    boolean lastRBState = false;
+    boolean lastXState = false;
+    boolean lastAState = false;
     boolean lastDLState = false;
     boolean lastDRState = false;
+
 
     @Override
     public void init() {
         drive.init(hardwareMap);
         intakeLayers.init(hardwareMap);
-        flowerExtraction.init(hardwareMap);
         shooter.init(hardwareMap, telemetry);
         telemetry.addLine("Initialized all mechanisms");
     }
 
     @Override
     public void start() {
+        manualGarden = false;
+        forceStop = false;
+        shooting = false;
         intakeLayers.intake();
-        flowerExtraction.up();
     }
 
     @Override
     public void loop() {
-        // ---------- Drivetrain ----------
-        forward = -gamepad1.left_stick_y;
-        strafe = gamepad1.left_stick_x;
-        rotate = gamepad1.right_stick_x;
+        // ---------- 1. Drivetrain (Gamepad 1) ----------
+        double forward = -gamepad1.left_stick_y;
+        double strafe = gamepad1.left_stick_x;
+        double rotate = gamepad1.right_stick_x;
         drive.drive(forward, strafe, rotate);
 
-        // ---------- Intake ----------
-
-        if (gamepad1.left_bumper && !lastLBState) {
+        // ---------- 2. Toggle Inputs (Gamepad 2) ----------
+        // Left Bumper: Toggle Manual Garden
+        if (gamepad2.left_bumper && !lastLBState) {
             manualGarden = !manualGarden;
+            if (manualGarden) forceStop = false;
         }
-        lastLBState = gamepad1.left_bumper;
-        if (gamepad1.right_bumper && !lastRightBumperState) {
+        lastLBState = gamepad2.left_bumper;
+
+        // Right Bumper: Toggle Force Stop
+        if (gamepad2.right_bumper && !lastRBState) {
             forceStop = !forceStop;
-        }
-        lastRightBumperState = gamepad1.right_bumper;
-
-        if (forceStop) {
-            intakeLayers.stop();
-        } else if (manualGarden) {
-            intakeLayers.garden();
-        } else {
-            intakeLayers.intake();
-        }
-
-        // ---------- Flower extraction ----------
-        if (gamepad1.x && !lastXState) {
-            if (extractorDown) {
-                flowerExtraction.up();
-            } else {
-                flowerExtraction.down();
+            if (forceStop) {
+                manualGarden = false;
             }
-            extractorDown = !extractorDown;
         }
-        lastXState = gamepad1.x;
+        lastRBState = gamepad2.right_bumper;
 
-
-        // ---------- Shooter ----------
-
-        if (gamepad1.a && !lastAState) {
+        // A Button: Toggle Shooter (Only if not force-stopped)
+        if (gamepad2.a && !lastAState) {
             shooting = !shooting;
         }
-        lastAState = gamepad1.a;
-        if (shooting) {
-            if (gamepad1.dpad_left && !lastDLState) {
-                shooter.setBackboard(Math.max(0, shooter.getBackboard()-0.05));
-            }
-            if (gamepad1.dpad_right && !lastDRState) {
-                shooter.setBackboard(Math.min(1.0, shooter.getBackboard() + 0.05));
-            }
+        lastAState = gamepad2.a;
 
-            shooter.shoot(enemyColor, shooter.getDetectedColor(telemetry));
+        // D-Pad Left/Right: Adjust Shooter Power (Rounded to avoid float drift)
+        if (gamepad2.dpad_left && !lastDLState) {
+            power = Math.max(0.0, Math.round((power - 0.05) * 100.0) / 100.0);
         }
-        else {
+        lastDLState = gamepad2.dpad_left;
+
+        if (gamepad2.dpad_right && !lastDRState) {
+            power = Math.min(1.0, Math.round((power + 0.05) * 100.0) / 100.0);
+        }
+        lastDRState = gamepad2.dpad_right;
+
+        // ---------- 3. Unified Intake & Shooter State Machine ----------
+        boolean storing = gamepad2.right_trigger > 0.5;
+        String intakeStatus;
+        String shooterStatus;
+
+        // Intake Control
+        if (forceStop) {
+            intakeLayers.stop();
+            intakeStatus = "STOPPED";
+        } else if (manualGarden) {
+            intakeLayers.garden();
+            intakeStatus = "GARDEN";
+        } else if (storing) {
+            intakeLayers.store();
+            intakeStatus = "STORING";
+        } else {
+            intakeLayers.intake();
+            intakeStatus = "INTAKING";
+        }
+
+        // Shooter Control
+        if (gamepad2.b) { // Hold B to manually reverse
+            shooter.reverse();
+            shooterStatus = "MANUAL REVERSE";
+        }
+        else if (shooting) {
+            shooter.shoot(power);
+            shooterStatus = "SHOOTING";
+        }
+        else if (forceStop) {
             shooter.stop();
+            shooterStatus = "STOPPED";
+        } else if (manualGarden || storing) {
+            shooter.reverse();
+            shooterStatus = "REVERSE (TEMP)";
+        } else {
+            shooter.stop();
+            shooterStatus = "OFF";
         }
-        lastDLState = gamepad1.dpad_left;
-        lastDRState = gamepad1.dpad_right;
-        telemetry.addData("Backboard Position", shooter.getBackboard());
+
+
+        // ---------- 4. Driver Station Telemetry ----------
+        telemetry.addData("Intake State", intakeStatus);
+        telemetry.addData("Shooter State", shooterStatus);
+        telemetry.addData("Shooter Power", "%.2f", power);
+        telemetry.update();
     }
 }

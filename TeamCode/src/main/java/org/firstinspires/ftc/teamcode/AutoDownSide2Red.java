@@ -30,31 +30,10 @@
 //    private final PoseFactory poseFactory = PoseFactory.degrees();
 //
 //    private final Pose start = poseFactory.of(8.7958, 83.0314, 0);
-//    private final Pose path1 = poseFactory.of(58.9583, 23.5833, 90);
-//    private final Pose path1Control1 = poseFactory.of(17.5622, 46.7772, 0);
-//    private final Pose point2Start = poseFactory.of(58.9583, 23.5833, 90);
-//    private final Pose point2 = poseFactory.of(47.1667, 129.7083, 90);
-//    private final Pose point2Control1 = poseFactory.of(0, 44.1843, 0);
-//    private final Pose point3Start = poseFactory.of(47.1667, 129.7083, 90);
-//    private final Pose point3 = poseFactory.of(58.9583, 117.9166, 270);
-//    private final Pose point3Control1 = poseFactory.of(35.696, 90.1972, 0);
-//    private final Pose point4Start = poseFactory.of(58.9583, 117.9166, 270);
-//    private final Pose point4 = poseFactory.of(11.7917, 106.125, 0);
+//    private final Pose path1 = poseFactory.of(11.7917, 106.125, 0);
 //
 //    public Path path1() {
-//        return Paths.curve(start, path1Control1, path1).linear(start, path1);
-//    }
-//
-//    public Path path2() {
-//        return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
-//    }
-//
-//    public Path path3() {
-//        return Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
-//    }
-//
-//    public Path path4() {
-//        return Paths.line(point4Start, point4).linear(point4Start, point4);
+//        return Paths.line(start, path1).linear(start, path1);
 //    }
 //
 //    FlowerExtraction flowerExtraction = new FlowerExtraction();
@@ -65,23 +44,8 @@
 //
 //    private Command autoRoutine() {
 //        return sequential(
-//                follow(follower, path1()),
+//                follow(follower, path1())
 //                // Add mechanism commands here.
-//                race(
-//                        infinite(() -> shooter.shoot(IntakeLayers.DetectedColor.BLUE, shooter.getDetectedColor(telemetry))),
-//                        waitMs(3000)
-//                ),
-//                instant(() -> shooter.stop()),
-//                follow(follower, path2()),
-//                instant(() -> flowerExtraction.down()),
-//                waitMs(3000),
-//                instant(() -> flowerExtraction.up()),
-//                follow(follower, path3()),
-//                race(
-//                        infinite(() -> shooter.shoot(IntakeLayers.DetectedColor.RED, shooter.getDetectedColor(telemetry))),
-//                        waitMs(3000)
-//                ),
-//                follow(follower, path4())
 //        );
 //    }
 //

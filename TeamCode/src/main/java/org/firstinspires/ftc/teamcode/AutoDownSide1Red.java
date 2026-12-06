@@ -30,29 +30,16 @@
 //    private final PoseFactory poseFactory = PoseFactory.degrees();
 //
 //    private final Pose start = poseFactory.of(8.7958, 83.0314, 0);
-//    private final Pose path1 = poseFactory.of(58.9583, 129.7083, 270);
-//    private final Pose path1Control1 = poseFactory.of(39.2738, 99.4293, 0);
-//    private final Pose point2Start = poseFactory.of(58.9583, 129.7083, 270);
-//    private final Pose point2 = poseFactory.of(47.166, 117.9166, 0);
-//    private final Pose point3Start = poseFactory.of(47.166, 117.9166, 0);
-//    private final Pose point3 = poseFactory.of(47.166, 129.7083, 90);
-//    private final Pose point4Start = poseFactory.of(47.166, 129.7083, 90);
-//    private final Pose point4 = poseFactory.of(11.7917, 106.125, 0);
+//    private final Pose point1 = poseFactory.of(58.9583, 117.9167, 270);
+//    private final Pose point2Start = poseFactory.of(58.9583, 117.9167, 270);
+//    private final Pose point2 = poseFactory.of(11.7917, 106.125, 0);
 //
 //    public Path path1() {
-//        return Paths.curve(start, path1Control1, path1).linear(start, path1);
+//        return Paths.line(start, point1).linear(start, point1);
 //    }
 //
 //    public Path path2() {
 //        return Paths.line(point2Start, point2).linear(point2Start, point2);
-//    }
-//
-//    public Path path3() {
-//        return Paths.line(point3Start, point3).linear(point3Start, point3);
-//    }
-//
-//    public Path path4() {
-//        return Paths.line(point4Start, point4).linear(point4Start, point4);
 //    }
 //
 //    FlowerExtraction flowerExtraction = new FlowerExtraction();
@@ -67,16 +54,10 @@
 //                // Add mechanism commands here.
 //                waitMs(5000),
 //                race(
-//                        infinite(() -> shooter.shoot(IntakeLayers.DetectedColor.BLUE, shooter.getDetectedColor(telemetry))),
-//                        waitMs(3000)
+//                        infinite(() -> shooter.shoot(1.0)),
+//                        waitMs(5000)
 //                ),
-//                instant(() -> shooter.stop()),
-//                follow(follower, path2()),
-//                follow(follower, path3()),
-//                instant(() -> flowerExtraction.down()),
-//                waitMs(3000),
-//                instant(() -> flowerExtraction.up()),
-//                follow(follower, path4())
+//                follow(follower, path2())
 //        );
 //    }
 //

@@ -6,21 +6,31 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class FlowerExtraction {
     private Servo extractorL, extractorR;
 
+    // Tune these individually so neither servo hums or binds at the endpoints
+    private static final double LEFT_DOWN = 0;
+    private static final double RIGHT_DOWN = 0.2;
+
+    private static final double LEFT_UP = 0.8;
+    private static final double RIGHT_UP = 1.0;
+
+    private double pos;
+
     public void init(HardwareMap hwMap) {
         extractorL = hwMap.get(Servo.class, "left_extractor_servo");
-//        extractorL.scaleRange(0.0, 0.67); // for 270 degrees servo
+        extractorL.setDirection(Servo.Direction.REVERSE);
 
         extractorR = hwMap.get(Servo.class, "right_extractor_servo");
-//        extractorR.scaleRange(0.0, 0.67); // for 270 degrees servo
     }
 
     public void down() {
-        extractorL.setPosition(0.0);
-        extractorR.setPosition(0.0);
+        extractorL.setPosition(LEFT_DOWN);
+        extractorR.setPosition(RIGHT_DOWN);
+        pos = RIGHT_UP;
     }
 
     public void up() {
-        extractorL.setPosition(1.0);
-        extractorR.setPosition(1.0);
+        extractorL.setPosition(LEFT_UP);
+        extractorR.setPosition(RIGHT_UP);
+        pos = RIGHT_UP;
     }
 }

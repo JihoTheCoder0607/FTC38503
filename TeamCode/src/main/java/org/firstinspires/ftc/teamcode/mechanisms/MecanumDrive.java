@@ -27,9 +27,9 @@ public class MecanumDrive {
     }
 
     public void drive(double forward, double strafe, double rotate) {
-        forward = Math.pow(forward, 3);
-        strafe = Math.pow(strafe, 3);
-        rotate = Math.pow(rotate, 3);
+        if (Math.abs(forward) < 0.05) forward = 0;
+        if (Math.abs(strafe) < 0.05) strafe = 0;
+        if (Math.abs(rotate) < 0.05) rotate = 0;
 
         double frontLeftPower = forward + strafe + rotate;
         double backLeftPower = forward - strafe + rotate;
